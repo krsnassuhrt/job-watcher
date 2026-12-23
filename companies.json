@@ -1,0 +1,18 @@
+{
+  "filters": {
+    "locations": ["india", "bengaluru", "bangalore", "hyderabad", "gurugram", "gurgaon", "noida", "pune", "mumbai", "chennai", "delhi", "remote"],
+    "blocked_locations": ["united states", "usa", "canada", "united kingdom", "europe", "germany", "singapore", "australia", "brazil", "mexico"],
+    "tech_words": ["engineer", "engineering", "developer", "sde", "software", "backend", "back-end", "infrastructure", "platform", "machine learning", "ml", "ai", "llm", "data", "sre", "devops", "systems", "cloud", "research"],
+    "title_weights": {
+      "intern": 3, "internship": 3, "2028": 3, "graduate": 2, "fresher": 2, "new grad": 2, "trainee": 2,
+      "sde": 2, "software": 2, "backend": 2, "back-end": 2, "infrastructure": 2, "platform": 2,
+      "inference": 2, "llm": 2, "machine learning": 1, "ai": 1, "c++": 1, "associate": 1
+    },
+    "exclude_title_patterns": ["senior", "\\bsr\\b", "staff", "principal", "manager", "director", "head of", "vice president", "architect", "\\blead\\b", "\\bsde\\s*(ii|iii|2|3)\\b", "\\b(ii|iii|iv)\\b", "phd", "sales", "marketing", "recruit", "legal", "finance"],
+    "min_score": 3
+  },
+  "companies": [
+    {"name": "Amazon", "ats": "amazon", "query": "software development intern", "location": "India", "country": "IND"},
+    {"name": "Sarvam AI", "ats": "ashby", "slug": "sarvam"}
+  ]
+}
