@@ -86,7 +86,9 @@
       "recruit",
       "legal",
       "finance",
-      "\\b(sde|engineer|developer)[\\s-]*[2-9]\\b"
+      "\\b(sde|engineer|developer)[\\s-]*[2-9]\\b",
+      "\\bleader\\b",
+      "\\b([3-9]|1\\d)\\s*(-|to)?\\s*\\d*\\s*\\+?\\s*(years|yrs)"
     ],
     "min_score": 3
   },
@@ -102,6 +104,38 @@
       "name": "Sarvam AI",
       "ats": "ashby",
       "slug": "sarvam"
+    },
+    {
+      "name": "Razorpay",
+      "ats": "greenhouse",
+      "slug": "razorpaysoftwareprivatelimited"
+    },
+    {
+      "name": "Groww",
+      "ats": "greenhouse",
+      "region": "eu",
+      "slug": "groww"
+    },
+    {
+      "name": "Groww (referrals board)",
+      "ats": "greenhouse",
+      "region": "eu",
+      "slug": "growwreferrals"
+    },
+    {
+      "name": "CRED",
+      "ats": "lever",
+      "slug": "cred"
+    },
+    {
+      "name": "Meesho",
+      "ats": "lever",
+      "slug": "meesho"
+    },
+    {
+      "name": "PhonePe",
+      "ats": "greenhouse",
+      "slug": "phonepe"
     }
   ]
 }

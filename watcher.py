@@ -38,7 +38,8 @@ def http_json(url, timeout=25):
 # ---- Fetchers: each returns a list of {"id", "title", "location", "url"} ----
 
 def fetch_greenhouse(c):
-    data = http_json(f"https://boards-api.greenhouse.io/v1/boards/{c['slug']}/jobs")
+    host = "boards-api.eu.greenhouse.io" if c.get("region") == "eu" else "boards-api.greenhouse.io"
+    data = http_json(f"https://{host}/v1/boards/{c['slug']}/jobs")
     return [
         {
             "id": str(j["id"]),
@@ -213,11 +214,15 @@ def find_slugs(name):
     dashed = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     hits = []
     for slug in dict.fromkeys([base, dashed, base + "hq", base + "inc", base + "ai"]):
-        for ats in ("greenhouse", "lever", "ashby"):
+        for ats, region in (("greenhouse", None), ("greenhouse", "eu"), ("lever", None), ("ashby", None)):
             try:
-                n = len(FETCHERS[ats]({"slug": slug}))
-                hits.append({"ats": ats, "slug": slug, "jobs": n})
-                print(f"FOUND  {ats:10} slug={slug!r}  ({n} jobs)")
+                n = len(FETCHERS[ats]({"slug": slug, "region": region}))
+                hit = {"ats": ats, "slug": slug, "jobs": n}
+                if region:
+                    hit["region"] = region
+                hits.append(hit)
+                label = ats + (" (eu)" if region else "")
+                print(f"FOUND  {label:14} slug={slug!r}  ({n} jobs)")
             except urllib.error.HTTPError:
                 pass
             except Exception as e:
@@ -270,7 +275,10 @@ def main():
         hits = [h for h in find_slugs(args[1]) if h["jobs"] > 0]
         if hits:
             h = hits[0]
-            cfg["companies"].append({"name": args[1], "ats": h["ats"], "slug": h["slug"]})
+            entry = {"name": args[1], "ats": h["ats"], "slug": h["slug"]}
+            if h.get("region"):
+                entry["region"] = h["region"]
+            cfg["companies"].append(entry)
             CONFIG.write_text(json.dumps(cfg, indent=2) + "\n")
             print(f"Added {args[1]} ({h['ats']}, {h['slug']}).")
         return
