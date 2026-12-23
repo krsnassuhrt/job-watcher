@@ -37,9 +37,18 @@ def http_json(url, timeout=25):
 
 # ---- Fetchers: each returns a list of {"id", "title", "location", "url"} ----
 
-def fetch_greenhouse(c):
-    host = "boards-api.eu.greenhouse.io" if c.get("region") == "eu" else "boards-api.greenhouse.io"
-    data = http_json(f"https://{host}/v1/boards/{c['slug']}/jobs")
+class NoJobsFound(Exception):
+    pass
+
+
+def http_text(url, timeout=25):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def fetch_greenhouse_api(c):
+    data = http_json(f"https://boards-api.greenhouse.io/v1/boards/{c['slug']}/jobs")
     return [
         {
             "id": str(j["id"]),
@@ -49,6 +58,49 @@ def fetch_greenhouse(c):
         }
         for j in data.get("jobs", [])
     ]
+
+
+def fetch_greenhouse_html(c):
+    """Read the public board page (used for EU boards and boards without the public feed)."""
+    import html as htmllib
+    host = "job-boards.eu.greenhouse.io" if c.get("region") == "eu" else "job-boards.greenhouse.io"
+    slug, out, seen = c["slug"], [], set()
+    link = re.compile(
+        r'<a\b[^>]*href="([^"]*/' + re.escape(slug) + r'/jobs/(\d+)[^"]*)"[^>]*>(.*?)</a>',
+        re.S | re.I,
+    )
+    for page in range(1, 16):
+        page_html = http_text(f"https://{host}/{slug}?page={page}")
+        new = 0
+        for m in link.finditer(page_html):
+            href, jid, inner = m.groups()
+            if jid in seen:
+                continue
+            seen.add(jid)
+            new += 1
+            parts = [htmllib.unescape(x).strip() for x in re.split(r"<[^>]+>", inner)]
+            parts = [x for x in parts if x and x.lower() != "new"]
+            out.append({
+                "id": jid,
+                "title": parts[0] if parts else "",
+                "location": parts[1] if len(parts) > 1 else "",
+                "url": htmllib.unescape(href) if href.startswith("http") else f"https://{host}{htmllib.unescape(href)}",
+            })
+        if new == 0:
+            break
+    if not out:
+        raise NoJobsFound("no jobs found on the board page (wrong slug, or the page format changed)")
+    return out
+
+
+def fetch_greenhouse(c):
+    if c.get("region") != "eu":
+        try:
+            return fetch_greenhouse_api(c)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+    return fetch_greenhouse_html(c)
 
 
 def fetch_lever(c):
@@ -223,7 +275,7 @@ def find_slugs(name):
                 hits.append(hit)
                 label = ats + (" (eu)" if region else "")
                 print(f"FOUND  {label:14} slug={slug!r}  ({n} jobs)")
-            except urllib.error.HTTPError:
+            except (urllib.error.HTTPError, NoJobsFound):
                 pass
             except Exception as e:
                 print(f"error  {ats} {slug!r}: {e}")
