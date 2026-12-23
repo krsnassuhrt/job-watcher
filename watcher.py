@@ -167,10 +167,14 @@ def send_telegram(text):
             "text": text[i:i + 3800],
             "disable_web_page_preview": "true",
         }).encode()
-        urllib.request.urlopen(
-            urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data),
-            timeout=25,
-        )
+        try:
+            urllib.request.urlopen(
+                urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data),
+                timeout=25,
+            )
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")[:300]
+            raise RuntimeError(f"Telegram replied HTTP {e.code}: {body}")
     return True
 
 
@@ -184,6 +188,22 @@ def send_email(subject, text):
         s.login(user, pw)
         s.send_message(msg)
     return True
+
+
+def notify(report):
+    """Try every configured channel; a failure in one never stops the run."""
+    sent = False
+    for label, fn in (
+        ("Telegram", lambda: send_telegram(report)),
+        ("Email", lambda: send_email("Job watcher: new openings", report)),
+    ):
+        try:
+            sent = bool(fn()) or sent
+        except Exception as e:
+            print(f"\n{label} notification FAILED: {type(e).__name__}: {e}")
+    if not sent:
+        print("\n(No notification was delivered; the report is saved in report.md.)")
+    return sent
 
 
 # ---- Slug finder ----
@@ -236,10 +256,7 @@ def run(cfg, dry_run=False):
         SEEN.write_text(json.dumps(sorted(all_keys)))
         REPORT.write_text(report + "\n")
         if found or errors:
-            sent = send_telegram(report) or False
-            sent = send_email("Job watcher: new openings", report) or sent
-            if not sent:
-                print("\n(No notification channel configured; report saved to report.md only.)")
+            notify(report)
     return found, errors
 
 
