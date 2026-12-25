@@ -139,6 +139,31 @@
       "slug": "phonepe",
       "disabled": true,
       "note": "Greenhouse board returns 404 (checked 25 Dec 2026); use PhonePe's own job alerts"
+    },
+    {
+      "name": "HackerRank",
+      "ats": "greenhouse",
+      "slug": "hackerrank"
+    },
+    {
+      "name": "HackerRank",
+      "ats": "greenhouse",
+      "slug": "hackerrank"
+    },
+    {
+      "name": "MongoDB",
+      "ats": "greenhouse",
+      "slug": "mongodb"
+    },
+    {
+      "name": "Databricks",
+      "ats": "greenhouse",
+      "slug": "databricks"
+    },
+    {
+      "name": "Freshworks",
+      "ats": "lever",
+      "slug": "freshworks"
     }
   ]
 }
