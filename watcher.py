@@ -70,7 +70,13 @@ def fetch_greenhouse_html(c):
         re.S | re.I,
     )
     for page in range(1, 16):
-        page_html = http_text(f"https://{host}/{slug}?page={page}")
+        url = f"https://{host}/{slug}" + (f"?page={page}" if page > 1 else "")
+        try:
+            page_html = http_text(url)
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and page > 1:
+                break
+            raise RuntimeError(f"HTTP {e.code} for {url}")
         new = 0
         for m in link.finditer(page_html):
             href, jid, inner = m.groups()
@@ -191,7 +197,7 @@ def load_seen():
     return set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
 
 
-def build_report(found, errors):
+def build_report(found, errors, counts=None):
     lines = [f"Job watcher report - {datetime.now():%d %b %Y}", ""]
     if found:
         lines.append(f"{len(found)} new matching opening(s), best match first:")
@@ -207,6 +213,8 @@ def build_report(found, errors):
         lines.append("No new matching openings today.")
     if errors:
         lines += ["", "Could not check these (fix the slug or the filters):"] + [f"  {e}" for e in errors]
+    if counts:
+        lines += ["", "Jobs seen per company: " + ", ".join(f"{k} {v}" for k, v in counts.items())]
     return "\n".join(lines)
 
 
@@ -288,15 +296,17 @@ def find_slugs(name):
 
 def run(cfg, dry_run=False):
     seen = load_seen()
-    all_keys, found, errors = set(seen), [], []
+    all_keys, found, errors, counts = set(seen), [], [], {}
     for c in cfg["companies"]:
         if c.get("disabled"):
             continue
         try:
             jobs = FETCHERS[c["ats"]](c)
         except Exception as e:
-            errors.append(f"{c['name']}: {type(e).__name__}: {e}")
+            where = getattr(e, "url", "") or getattr(e, "filename", "") or ""
+            errors.append(f"{c['name']}: {type(e).__name__}: {e}" + (f" [{where}]" if where else ""))
             continue
+        counts[c["name"]] = len(jobs)
         for j in jobs:
             key = f"{c['name']}|{j['id']}"
             all_keys.add(key)
@@ -307,7 +317,7 @@ def run(cfg, dry_run=False):
                 found.append((sc, c["name"], j))
         time.sleep(1)
     found.sort(key=lambda x: -x[0])
-    report = build_report(found, errors)
+    report = build_report(found, errors, counts)
     print(report)
     if not dry_run:
         SEEN.write_text(json.dumps(sorted(all_keys)))
