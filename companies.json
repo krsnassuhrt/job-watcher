@@ -135,7 +135,9 @@
     {
       "name": "PhonePe",
       "ats": "greenhouse",
-      "slug": "phonepe"
+      "slug": "phonepe",
+      "disabled": true,
+      "note": "Greenhouse board returns 404 (checked 25 Dec 2026); use PhonePe's own job alerts"
     }
   ]
 }
