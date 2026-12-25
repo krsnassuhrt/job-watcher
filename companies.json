@@ -1,4 +1,5 @@
 {
+  "notify_when_empty": true,
   "filters": {
     "locations": [
       "india",

@@ -322,7 +322,7 @@ def run(cfg, dry_run=False):
     if not dry_run:
         SEEN.write_text(json.dumps(sorted(all_keys)))
         REPORT.write_text(report + "\n")
-        if found or errors:
+        if found or errors or cfg.get("notify_when_empty", False):
             notify(report)
     return found, errors
 
